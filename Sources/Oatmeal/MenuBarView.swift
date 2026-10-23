@@ -5,6 +5,7 @@ import OatmealCapture
 
 struct MenuBarView: View {
     let appState: AppState
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: OatmealSpacing.sm) {
@@ -34,6 +35,7 @@ struct MenuBarView: View {
                 Button("Start Quick Note") {
                     Task {
                         await appState.coordinator.startQuickNote()
+                        openWindow(id: "main")
                         NSApp.activate(ignoringOtherApps: true)
                     }
                 }
@@ -43,13 +45,14 @@ struct MenuBarView: View {
             Divider()
 
             Button("Open Oatmeal") {
+                openWindow(id: "main")
                 NSApp.activate(ignoringOtherApps: true)
             }
 
             Divider()
 
-            Button("Settings...") {
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+            SettingsLink {
+                Text("Settings...")
             }
             .keyboardShortcut(",")
 

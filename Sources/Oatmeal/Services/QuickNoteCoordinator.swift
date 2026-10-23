@@ -19,6 +19,9 @@ final class QuickNoteCoordinator: CaptureSessionDelegate {
 
     let pipeline: MeetingPipeline
 
+    /// Called after recording is stopped and pipeline processing completes (or is skipped).
+    var onRecordingProcessed: (() async -> Void)?
+
     private let service: OatmealService
     private let captureSession = CaptureSession()
     private var recordingsDirectory: URL
@@ -39,6 +42,9 @@ final class QuickNoteCoordinator: CaptureSessionDelegate {
     func startQuickNote() async {
         guard !isRecording else { return }
         error = nil
+
+        // Reset capture session from any previous recording
+        captureSession.reset()
 
         // Create a new meeting
         let meeting = Meeting(title: "Quick Note", source: .quickNote)
@@ -91,6 +97,7 @@ final class QuickNoteCoordinator: CaptureSessionDelegate {
                 Task {
                     let processed = await pipeline.process(meeting: meeting, audioURL: audioURL)
                     self.currentMeeting = processed
+                    await self.onRecordingProcessed?()
                 }
             } else {
                 // No audio file — mark as processed with just raw notes
@@ -98,6 +105,7 @@ final class QuickNoteCoordinator: CaptureSessionDelegate {
                 meeting.updatedAt = Date()
                 try? await service.saveMeeting(meeting)
                 currentMeeting = meeting
+                await onRecordingProcessed?()
             }
         } catch {
             isRecording = false

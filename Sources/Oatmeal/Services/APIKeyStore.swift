@@ -11,11 +11,13 @@ final class APIKeyStore {
     enum Service: String, CaseIterable {
         case openAI = "com.oatmeal.openai-key"
         case anthropic = "com.oatmeal.anthropic-key"
+        case gemini = "com.oatmeal.gemini-key"
 
         var displayName: String {
             switch self {
             case .openAI: return "OpenAI"
             case .anthropic: return "Anthropic"
+            case .gemini: return "Gemini"
             }
         }
 
@@ -23,6 +25,7 @@ final class APIKeyStore {
             switch self {
             case .openAI: return "sk-..."
             case .anthropic: return "sk-ant-..."
+            case .gemini: return "AI..."
             }
         }
     }

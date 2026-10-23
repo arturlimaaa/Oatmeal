@@ -90,12 +90,32 @@ final class AppState {
             llmProvider: llmProvider
         )
 
-        self.coordinator = QuickNoteCoordinator(service: grdbService, pipeline: pipeline)
+        let coordinator = QuickNoteCoordinator(service: grdbService, pipeline: pipeline)
+        self.coordinator = coordinator
+
+        coordinator.onRecordingProcessed = { [weak self] in
+            await self?.refreshAfterRecording()
+        }
     }
 
     func loadMeetings() async {
         do {
-            recentMeetings = try await service.fetchRecentMeetings(limit: 50)
+            var meetings = try await service.fetchRecentMeetings(limit: 50)
+
+            // Clean up stale meetings stuck in transient states from previous sessions.
+            // If the coordinator isn't actively recording, these can never complete.
+            if !coordinator.isRecording {
+                for i in meetings.indices {
+                    let state = meetings[i].state
+                    if state == .recording || state == .recorded || state == .processing {
+                        meetings[i].state = .failed
+                        meetings[i].updatedAt = Date()
+                        try? await service.saveMeeting(meetings[i])
+                    }
+                }
+            }
+
+            recentMeetings = meetings
         } catch {
             // Silently fail on load — empty state will show
         }
